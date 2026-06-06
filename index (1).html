@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Андреев Клаб — Система динамического ценообразования</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ivory:#f5f0e6;--paper:#fbf8f1;--ink:#23271f;--forest:#2f3d31;--forest-2:#3c4d3d;
+    --moss:#5d6b4f;--brass:#b0894f;--brass-2:#caa063;--line:#ddd3bf;
+    --green-ok:#4f7a4a;--green-ok-bg:#e9f0e3;--amber:#b8860b;--amber-bg:#f6edd3;
+    --red:#9b3b2e;--red-bg:#f3e2dd;--shadow:0 18px 50px -22px rgba(35,39,31,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--ivory);color:var(--ink);font-family:'Manrope',sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;padding:clamp(16px,3.5vw,46px) clamp(12px,3.5vw,36px) 64px;
+    background:radial-gradient(120% 90% at 100% 0%, rgba(176,137,79,.10), transparent 55%),
+      radial-gradient(120% 90% at 0% 100%, rgba(47,61,49,.08), transparent 50%),var(--ivory);}
+  .wrap{max-width:1180px;margin:0 auto}
+  header.masthead{text-align:center;margin-bottom:24px}
+  .eyebrow{font-size:.72rem;letter-spacing:.42em;text-transform:uppercase;color:var(--brass);font-weight:600;margin-bottom:12px}
+  .masthead h1{font-family:'Cormorant Garamond',serif;font-weight:600;line-height:1.02;font-size:clamp(2.1rem,6vw,3.8rem);color:var(--forest)}
+  .masthead h1 em{font-style:italic;color:var(--brass)}
+  .sub{margin-top:10px;color:var(--moss);font-size:clamp(.88rem,1.8vw,1rem);max-width:640px;margin-inline:auto}
+  .tabs{display:flex;justify-content:center;gap:4px;margin:26px auto 30px;flex-wrap:wrap;
+    background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px;width:max-content;max-width:100%}
+  .tab{font-family:'Manrope',sans-serif;font-size:.88rem;font-weight:600;color:var(--moss);background:none;border:none;cursor:pointer;
+    padding:11px 18px;border-radius:999px;transition:.18s;white-space:nowrap}
+  .tab:hover{color:var(--forest)}
+  .tab.active{background:var(--forest);color:#f3eede;box-shadow:0 6px 16px -8px rgba(47,61,49,.6)}
+  .panel{display:none;animation:fade .3s ease}.panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,32px);box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--brass),var(--brass-2),transparent)}
+  .card-title{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;color:var(--forest)}
+  .card-note{font-size:.82rem;color:var(--moss);margin-bottom:20px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(16px,2.6vw,28px);align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .field{margin-bottom:18px}
+  .field>label{display:block;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--forest-2);font-weight:600;margin-bottom:7px}
+  input[type=date],select,input[type=number],input[type=text]{width:100%;font-family:'Manrope',sans-serif;font-size:.98rem;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 13px;outline:none;transition:.18s}
+  input:focus,select:focus{border-color:var(--brass);box-shadow:0 0 0 3px rgba(176,137,79,.16)}
+  select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6b4f' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+  .occ-head{display:flex;justify-content:space-between;align-items:baseline}
+  .occ-val{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:600;color:var(--brass)}
+  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:12px;gap:3px;flex-wrap:wrap}
+  .seg button{font-family:'Manrope',sans-serif;font-size:.8rem;font-weight:600;border:none;background:none;color:var(--moss);padding:8px 13px;border-radius:9px;cursor:pointer;transition:.15s}
+  .seg button.active{background:var(--forest);color:#f3eede}
+  .occ-bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:8px}
+  .occ-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:8px;transition:width .25s}
+  .occ-sub{font-size:.78rem;color:var(--moss);margin-top:9px}
+  .occ-sub a{color:var(--brass);font-weight:600;text-decoration:none;cursor:pointer}
+  .occ-sub a:hover{text-decoration:underline}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--brass) 0%,var(--brass) var(--p,71%),var(--line) var(--p,71%));margin-top:9px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:50%;background:var(--forest);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+  .autos{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  @media(max-width:480px){.autos{grid-template-columns:1fr}}
+  .chip{background:linear-gradient(180deg,#fff,#f7f2e8);border:1px solid var(--line);border-radius:12px;padding:11px}
+  .chip .k{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);font-weight:600}
+  .chip .v{font-family:'Cormorant Garamond',serif;font-size:1.22rem;font-weight:600;color:var(--forest);margin-top:2px}
+  .chip .x{font-size:.72rem;color:var(--brass);font-weight:600}
+  .result-card{background:linear-gradient(165deg,var(--forest),var(--forest-2));border:none;color:#f3eede}
+  .result-card::before{background:linear-gradient(90deg,var(--brass-2),var(--brass),transparent)}
+  .result-card .card-title,.result-card .card-note{color:#f3eede}.result-card .card-note{color:#bcc4ab}
+  .price-block{text-align:center;padding:6px 0}
+  .price-label{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--brass-2);font-weight:600}
+  .price{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:clamp(3rem,10vw,4.6rem);line-height:1;margin:5px 0 3px}
+  .price .cur{font-size:.42em;color:var(--brass-2);vertical-align:super;margin-left:5px}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;padding:7px 16px;border-radius:30px;margin-top:4px}
+  .badge .dot{width:8px;height:8px;border-radius:50%}
+  .badge.ok{background:var(--green-ok-bg);color:#2f5a2c}.badge.ok .dot{background:var(--green-ok)}
+  .badge.min{background:var(--amber-bg);color:#7a5a06}.badge.min .dot{background:var(--amber)}
+  .badge.max{background:var(--red-bg);color:#7a2c20}.badge.max .dot{background:var(--red)}
+  .badge.past{background:#3a3a36;color:#d8cfb8}.badge.past .dot{background:#999}
+  .raw{text-align:center;font-size:.84rem;color:#c7cdb6;margin-top:12px}.raw b{color:#efe7d2}
+  .bounds{display:flex;justify-content:center;gap:24px;margin-top:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+  .bounds .k{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:#aeb69a;text-align:center}
+  .bounds .v{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:#f3eede;font-weight:600;text-align:center}
+  .formula{margin-top:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:15px}
+  .formula h4{font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--brass-2);font-weight:600;margin-bottom:10px}
+  .frow{display:flex;justify-content:space-between;align-items:center;font-size:.88rem;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.10)}
+  .frow:last-child{border-bottom:none}.frow .lab{color:#cfd5bf}
+  .frow .coef{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;min-width:62px;text-align:right;color:#f3eede}
+  .coef.up{color:var(--brass-2)}.coef.down{color:#e3b7a8}.coef.flat{color:#aeb69a}
+  .btn{font-family:'Manrope',sans-serif;font-size:.86rem;font-weight:600;cursor:pointer;border-radius:11px;padding:11px 18px;border:1px solid var(--forest);transition:.16s}
+  .btn-primary{background:var(--forest);color:#f3eede}.btn-primary:hover{background:var(--forest-2)}
+  .btn-ghost{background:transparent;color:var(--forest)}.btn-ghost:hover{background:rgba(47,61,49,.07)}
+  .btn-brass{background:var(--brass);color:#fff;border-color:var(--brass)}.btn-brass:hover{background:#9c7843}
+  .btn-sm{padding:8px 13px;font-size:.8rem}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin-top:6px}
+  table.data{width:100%;border-collapse:collapse;font-size:.85rem;min-width:880px}
+  table.data th{background:var(--forest);color:#f3eede;font-weight:600;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;padding:11px 9px;text-align:left;position:sticky;top:0}
+  table.data td{padding:7px 9px;border-bottom:1px solid var(--line);background:#fff;vertical-align:middle}
+  table.data tr:nth-child(even) td{background:#fbf8f1}
+  table.data input,table.data select{padding:7px 8px;border-radius:8px;font-size:.85rem}
+  table.data .calc{font-family:'Cormorant Garamond',serif;font-weight:600;color:var(--forest);font-size:1rem}
+  table.data .coefcell{color:var(--brass);font-weight:600}
+  .tag{display:inline-block;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px}
+  .tag.ok{background:var(--green-ok-bg);color:#2f5a2c}.tag.min{background:var(--amber-bg);color:#7a5a06}
+  .tag.max{background:var(--red-bg);color:#7a2c20}.tag.past{background:#eee;color:#888}
+  .del{cursor:pointer;color:var(--red);font-weight:700;border:none;background:none;font-size:1.1rem;padding:0 6px}.del:hover{color:#6e271c}
+  .ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.ref-grid{grid-template-columns:1fr}}
+  .ref-box{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
+  .ref-box h3{font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--forest);margin-bottom:12px;font-weight:600}
+  .mini{width:100%;border-collapse:collapse;font-size:.84rem}
+  .mini th{text-align:left;color:var(--moss);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line)}
+  .mini td{padding:5px 6px;border-bottom:1px solid #efe9da}
+  .mini input,.mini select{padding:7px 8px;font-size:.85rem}.mini input.w{max-width:92px}
+  .saved{font-size:.78rem;color:var(--green-ok);font-weight:600;opacity:0;transition:.3s}.saved.show{opacity:1}
+  footer{text-align:center;margin-top:30px;color:var(--moss);font-size:.76rem;line-height:1.7}
+  footer .dis{max-width:720px;margin:8px auto 0;color:#9aa088;font-size:.7rem}
+  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .occ-top{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:stretch}
+  @media(max-width:760px){.occ-top{grid-template-columns:1fr}}
+  .occ-controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}
+  @media(max-width:520px){.occ-controls{grid-template-columns:1fr}}
+  .gauge{background:linear-gradient(165deg,var(--forest),var(--forest-2));border-radius:18px;color:#f3eede;padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden}
+  .gauge::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--brass-2),var(--brass),transparent)}
+  .gauge .lbl{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--brass-2);font-weight:600}
+  .gauge .pct{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:clamp(3rem,12vw,4.6rem);line-height:1;margin:4px 0}
+  .gauge .cnt{font-size:.92rem;color:#cfd5bf}
+  .gauge .bar{width:100%;height:8px;border-radius:8px;background:rgba(255,255,255,.16);margin-top:16px;overflow:hidden}
+  .gauge .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:8px;transition:width .3s}
+  .roomcat{margin-top:22px}
+  .roomcat h4{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--forest-2);font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .roomcat h4 span{color:var(--moss);font-weight:600;letter-spacing:0;text-transform:none;font-size:.8rem}
+  .room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+  .room{cursor:pointer;border:1.5px solid var(--line);background:#fff;border-radius:13px;padding:13px 12px;text-align:left;transition:.15s;position:relative;user-select:none}
+  .room:hover{border-color:var(--brass)}
+  .room .rn{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;color:var(--forest);line-height:1}
+  .room .rs{font-size:.7rem;color:var(--moss);margin-top:3px}
+  .room .rp{font-family:'Cormorant Garamond',serif;font-size:1.18rem;font-weight:600;color:var(--brass);margin-top:7px;line-height:1}
+  .room .rp span{font-size:.62em;vertical-align:super;margin-left:1px}
+  .room.occupied .rp{color:var(--brass-2)}
+  .room .st{font-size:.66rem;font-weight:700;margin-top:8px;display:inline-flex;align-items:center;gap:5px;color:var(--green-ok)}
+  .room .st .d{width:7px;height:7px;border-radius:50%;background:var(--green-ok)}
+  .room.occupied{background:linear-gradient(165deg,var(--forest),var(--forest-2));border-color:var(--forest)}
+  .room.occupied .rn{color:#f3eede}.room.occupied .rs{color:#b9c1a8}
+  .room.occupied .st{color:var(--brass-2)}.room.occupied .st .d{background:var(--brass-2)}
+  .cat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+  @media(max-width:760px){.cat-cards{grid-template-columns:1fr}}
+  .catcard{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;position:relative;overflow:hidden}
+  .catcard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--brass),transparent)}
+  .catcard .cn{font-family:'Cormorant Garamond',serif;font-size:1.18rem;font-weight:600;color:var(--forest)}
+  .catcard .ci{font-size:.72rem;color:var(--moss);margin:2px 0 12px}
+  .catcard .cp{font-family:'Cormorant Garamond',serif;font-size:2.3rem;font-weight:700;color:var(--ink);line-height:1}
+  .catcard .cp .c{font-size:.42em;color:var(--brass);vertical-align:super;margin-left:3px}
+  .catcard .badge{margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="eyebrow">Загородная резиденция · 4★</div>
+    <h1>Андреев <em>Клаб</em></h1>
+    <p class="sub">Система динамического ценообразования: калькулятор, карта занятости номеров с автоматическим расчётом загрузки, пакетная таблица и справочники.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="calc">Калькулятор</button>
+    <button class="tab" data-tab="map">Карта занятости</button>
+    <button class="tab" data-tab="batch">Таблица расчёта</button>
+    <button class="tab" data-tab="ref">Справочники</button>
+  </div>
+
+  <!-- ============ CALCULATOR ============ -->
+  <div class="panel active" id="panel-calc">
+    <div class="grid">
+      <section class="card">
+        <div class="card-title">Параметры расчёта</div>
+        <div class="card-note">Выберите дату — день недели, сезон и срок брони определятся автоматически.</div>
+        <div class="field"><label for="c_date">Дата заезда</label><input type="date" id="c_date"></div>
+        <div class="field"><label for="c_cat">Категория номера</label><select id="c_cat"></select></div>
+        <div class="field">
+          <label>Загрузка номерного фонда</label>
+          <div class="seg" id="c_occMode">
+            <button type="button" data-mode="auto" class="active">Авто — по занятым номерам</button>
+            <button type="button" data-mode="manual">Вручную</button>
+          </div>
+          <div id="c_occAuto">
+            <div class="occ-head"><span style="font-size:.82rem;color:var(--moss)">Занято на выбранную дату</span><span class="occ-val"><span id="c_occv">0</span>%</span></div>
+            <div class="occ-bar"><i id="c_occbar"></i></div>
+            <div class="occ-sub"><span id="c_occcnt">0 из 0</span> номеров занято · <a id="c_gotoMap">отметить номера на карте →</a></div>
+          </div>
+          <div id="c_occManual" style="display:none">
+            <div class="occ-head"><span style="font-size:.82rem;color:var(--moss)">Процент занятости (вручную)</span><span class="occ-val"><span id="c_occvM">71</span>%</span></div>
+            <input type="range" id="c_occ" min="0" max="100" value="71">
+          </div>
+        </div>
+        <div class="field"><label for="c_event">Событие в городе</label><select id="c_event"></select></div>
+        <div class="field" style="margin-bottom:0">
+          <label>Определяется автоматически</label>
+          <div class="autos">
+            <div class="chip"><div class="k">День недели</div><div class="v" id="c_dowName">—</div><div class="x" id="c_dowCoef">×1.00</div></div>
+            <div class="chip"><div class="k">Сезон</div><div class="v" id="c_seasName">—</div><div class="x" id="c_seasCoef">×1.00</div></div>
+            <div class="chip"><div class="k">Срок брони</div><div class="v" id="c_leadName">—</div><div class="x" id="c_leadCoef">×1.00</div></div>
+          </div>
+        </div>
+      </section>
+      <section class="card result-card">
+        <div class="card-title">Рекомендуемый тариф</div>
+        <div class="card-note" id="c_dateEcho">за ночь</div>
+        <div class="price-block">
+          <div class="price-label">Итоговый тариф</div>
+          <div class="price"><span id="c_price">—</span><span class="cur">₽</span></div>
+          <span class="badge ok" id="c_badge"><span class="dot"></span><span id="c_badgeText">в пределах нормы</span></span>
+          <div class="raw" id="c_rawLine"></div>
+          <div class="bounds">
+            <div><div class="k">Минимум</div><div class="v"><span id="c_minv">—</span> ₽</div></div>
+            <div><div class="k">Базовая</div><div class="v"><span id="c_basev">—</span> ₽</div></div>
+            <div><div class="k">Максимум</div><div class="v"><span id="c_maxv">—</span> ₽</div></div>
+          </div>
+        </div>
+        <div class="formula">
+          <h4>Множители тарифа</h4>
+          <div class="frow"><span class="lab">День недели · M(DOW)</span><span class="coef" id="c_fDow">1.00</span></div>
+          <div class="frow"><span class="lab">Сезон · M(Season)</span><span class="coef" id="c_fSeas">1.00</span></div>
+          <div class="frow"><span class="lab">Загрузка · M(Occ)</span><span class="coef" id="c_fOcc">1.00</span></div>
+          <div class="frow"><span class="lab">Срок брони · M(LeadTime)</span><span class="coef" id="c_fLead">1.00</span></div>
+          <div class="frow"><span class="lab">Событие · M(Event)</span><span class="coef" id="c_fEvent">1.00</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ OCCUPANCY MAP ============ -->
+  <div class="panel" id="panel-map">
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <div class="card-title">Карта занятости номеров</div>
+          <div class="card-note" style="margin-bottom:0">Отметьте занятые номера на дату — загрузка рассчитается автоматически и сразу даст тариф по каждой категории.</div>
+        </div>
+      </div>
+      <div class="occ-top">
+        <div>
+          <div class="occ-controls">
+            <div class="field" style="margin-bottom:0"><label for="m_date">Дата</label><input type="date" id="m_date"></div>
+            <div class="field" style="margin-bottom:0"><label for="m_event">Событие в городе</label><select id="m_event"></select></div>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn btn-ghost btn-sm" id="m_free">Все свободны</button>
+            <button class="btn btn-ghost btn-sm" id="m_full">Все заняты</button>
+            <button class="btn btn-brass btn-sm" id="m_push">Добавить в таблицу расчёта</button>
+          </div>
+        </div>
+        <div class="gauge">
+          <div class="lbl">Загрузка на дату</div>
+          <div class="pct"><span id="m_pct">0</span>%</div>
+          <div class="cnt"><span id="m_occn">0</span> из <span id="m_total">9</span> номеров занято</div>
+          <div class="bar"><i id="m_bar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <div id="m_board"></div>
+      <div style="margin-top:24px">
+        <div class="card-title" style="font-size:1.25rem">Рекомендуемый тариф по категориям</div>
+        <div class="card-note">Рассчитано на выбранную дату при текущей загрузке.</div>
+        <div class="cat-cards" id="m_cards"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px">
+      <div class="section-head">
+        <div>
+          <div class="card-title">Номерной фонд</div>
+          <div class="card-note" style="margin-bottom:0">Зафиксируйте все номера комплекса: номер, категория, число мест. Используется в карте занятости и расчёте загрузки.</div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary btn-sm" id="r_addRoom">+ Добавить номер</button></div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="data" style="min-width:560px"><thead><tr><th>№ / название</th><th>Категория</th><th>Мест</th><th></th></tr></thead>
+        <tbody id="roomsBody"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ BATCH ============ -->
+  <div class="panel" id="panel-batch">
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <div class="card-title">Таблица расчёта по датам</div>
+          <div class="card-note" style="margin-bottom:0">Добавляйте строки как в Excel: дата, категория, загрузка, событие. Остальное считается автоматически.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="b_add">+ Добавить строку</button>
+          <button class="btn btn-ghost" id="b_clear">Очистить</button>
+          <button class="btn btn-brass" id="b_csv">Скачать CSV</button>
+          <button class="btn btn-brass" id="b_xls">Скачать Excel</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="data" id="batch">
+          <thead><tr>
+            <th>Дата заезда</th><th>Категория</th><th>Загрузка, %</th><th>Событие</th>
+            <th>День нед.</th><th>Сезон</th><th>Срок, дн.</th>
+            <th>M(DOW)</th><th>M(Sea)</th><th>M(Occ)</th><th>M(Lead)</th><th>M(Ev)</th>
+            <th>Расчётный, ₽</th><th>Итоговый, ₽</th><th>Статус</th><th></th>
+          </tr></thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+      </div>
+      <div class="raw" style="color:var(--moss);text-align:left;margin-top:14px">Срок брони считается от сегодняшней даты. Выгрузка Excel открывается в MS Excel / Google Таблицах с сохранением кириллицы.</div>
+    </section>
+  </div>
+
+  <!-- ============ REFERENCE ============ -->
+  <div class="panel" id="panel-ref">
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <div class="card-title">Справочники коэффициентов</div>
+          <div class="card-note" style="margin-bottom:0">Аналог листа «Справочники». Измените значения — все расчёты пересчитаются автоматически.</div>
+        </div>
+        <div class="btn-row">
+          <span class="saved" id="r_saved">Сохранено ✓</span>
+          <button class="btn btn-primary" id="r_save">Сохранить</button>
+          <button class="btn btn-ghost" id="r_reset">Сбросить к стандартным</button>
+        </div>
+      </div>
+      <div class="ref-grid">
+        <div class="ref-box"><h3>Базовые цены и границы тарифа</h3>
+          <table class="mini"><thead><tr><th>Категория</th><th>Базовая, ₽</th><th>Мин., ₽</th><th>Макс., ₽</th></tr></thead><tbody id="r_prices"></tbody></table></div>
+        <div class="ref-box"><h3>Коэффициенты по дням недели</h3>
+          <table class="mini"><thead><tr><th>День</th><th>Коэффициент</th></tr></thead><tbody id="r_dow"></tbody></table></div>
+        <div class="ref-box"><h3>Сезоны и загрузка</h3>
+          <table class="mini"><thead><tr><th>Сезон</th><th>Коэф.</th></tr></thead><tbody id="r_season"></tbody></table>
+          <table class="mini" style="margin-top:12px"><thead><tr><th>Загрузка</th><th>До, %</th><th>Коэф.</th></tr></thead><tbody id="r_occ"></tbody></table></div>
+        <div class="ref-box"><h3>Срок брони и события</h3>
+          <table class="mini"><thead><tr><th>Срок</th><th>До, дн.</th><th>Коэф.</th></tr></thead><tbody id="r_lead"></tbody></table>
+          <table class="mini" style="margin-top:12px"><thead><tr><th>Событие</th><th>Коэф.</th></tr></thead><tbody id="r_event"></tbody></table></div>
+        <div class="ref-box" style="grid-column:1/-1"><h3>Определение сезона по месяцу</h3>
+          <table class="mini"><thead><tr id="r_monthHead"></tr></thead><tbody><tr id="r_month"></tr></tbody></table></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Формула: Базовая цена × M(DOW) × M(Season) × M(Occ) × M(LeadTime) × M(Event), с ограничением «минимум / максимум».
+    <div class="dis">Загрузка на дату = занятые номера ÷ весь номерной фонд. Номерной фонд, занятость и коэффициенты сохраняются в браузере. Инструмент носит рекомендательный характер.</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+  const DOW_NAMES=["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  const DOW_SHORT=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+  const MONTHS=["Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"];
+  const SEAS_NAMES={low:"Низкий",mid:"Средний",high:"Высокий"};
+  const EVENT_NAMES={none:"Нет события",some:"Есть событие",big:"Крупное событие",city:"День города"};
+
+  const DEFAULT={
+    prices:{std:{name:"Стандарт",base:5600,min:4500,max:7300},
+            d3:{name:"Делюкс апарт 3-м",base:6900,min:5500,max:9000},
+            d4:{name:"Делюкс апарт 4-м",base:7500,min:6000,max:9800}},
+    dow:[1.05,1.00,1.00,1.00,1.05,1.10,1.15],
+    season:{low:0.90,mid:1.00,high:1.15},
+    monthSeason:["low","low","low","mid","high","high","high","high","high","mid","low","low"],
+    occ:[{upTo:50,k:0.95},{upTo:70,k:1.00},{upTo:85,k:1.10},{upTo:100,k:1.20}],
+    lead:[{upTo:6,k:1.05},{upTo:29,k:1.00},{upTo:100000,k:0.97}],
+    events:{none:1.00,some:1.10,big:1.20,city:1.10},
+    rooms:[
+      {id:"101",name:"101",cat:"std",seats:2},{id:"102",name:"102",cat:"std",seats:2},{id:"103",name:"103",cat:"std",seats:2},
+      {id:"201",name:"201",cat:"d3",seats:3},{id:"202",name:"202",cat:"d3",seats:3},{id:"203",name:"203",cat:"d3",seats:3},
+      {id:"301",name:"301",cat:"d4",seats:4},{id:"302",name:"302",cat:"d4",seats:4},{id:"303",name:"303",cat:"d4",seats:4}
+    ],
+    occByDate:{}
+  };
+
+  let CFG;
+  function load(){
+    try{const s=localStorage.getItem('andreev_cfg'); if(s){CFG=JSON.parse(s);}}catch(e){}
+    if(!CFG) CFG=JSON.parse(JSON.stringify(DEFAULT));
+    if(!CFG.rooms) CFG.rooms=JSON.parse(JSON.stringify(DEFAULT.rooms));
+    if(!CFG.occByDate) CFG.occByDate={};
+  }
+  function persist(){ try{localStorage.setItem('andreev_cfg',JSON.stringify(CFG));}catch(e){} }
+  function saveToast(){ persist(); const s=$('r_saved'); s.classList.add('show'); setTimeout(()=>s.classList.remove('show'),1500); }
+  load();
+  const today=new Date(); today.setHours(0,0,0,0);
+
+  function occCoef(p){ for(const b of CFG.occ){ if(p<=b.upTo) return b.k; } return CFG.occ[CFG.occ.length-1].k; }
+  function leadInfo(days){
+    if(days<0) return {name:"прошла",k:null};
+    for(const b of CFG.lead){ if(days<=b.upTo){
+      const lbl=b.upTo>=100000?(CFG.lead[CFG.lead.length-2].upTo+1)+"+ дн.":"до "+b.upTo+" дн.";
+      return {name:lbl,k:b.k};
+    }}
+    return {name:"",k:CFG.lead[CFG.lead.length-1].k};
+  }
+  function calc(dateStr,catKey,occ,eventKey){
+    const cat=CFG.prices[catKey]; const r={cat};
+    if(!dateStr){ r.valid=false; return r; }
+    const d=new Date(dateStr+'T00:00:00'); if(isNaN(d)){ r.valid=false; return r; }
+    const li=leadInfo(Math.round((d-today)/86400000));
+    r.valid=true; r.dowIdx=d.getDay(); r.dowK=CFG.dow[r.dowIdx];
+    r.seasKey=CFG.monthSeason[d.getMonth()]; r.seasK=CFG.season[r.seasKey];
+    r.occK=occCoef(occ); r.leadDays=Math.round((d-today)/86400000); r.leadName=li.name; r.leadK=li.k; r.eventK=CFG.events[eventKey];
+    if(r.leadDays<0){ r.past=true; return r; }
+    r.raw=cat.base*r.dowK*r.seasK*r.occK*r.leadK*r.eventK;
+    if(r.raw<cat.min){r.final=cat.min;r.status='min';}
+    else if(r.raw>cat.max){r.final=cat.max;r.status='max';}
+    else{r.final=r.raw;r.status='ok';}
+    return r;
+  }
+  function fillSelect(sel,obj,val){ sel.innerHTML=''; for(const k in obj){const o=document.createElement('option');o.value=k;o.textContent=obj[k];if(val&&k===val)o.selected=true;sel.appendChild(o);} }
+  function catOptions(){ const o={}; for(const k in CFG.prices) o[k]=CFG.prices[k].name; return o; }
+
+  // ===== CALCULATOR =====
+  let occMode='auto';
+  function setCoef(el,k){ el.textContent=(k==null)?'—':'×'+k.toFixed(2); el.className='coef '+(k==null?'flat':k>1.0001?'up':k<0.9999?'down':'flat'); }
+  // загрузка для калькулятора: авто = занятые номера на дату / весь фонд; либо ручной ползунок
+  function calcOcc(){
+    const total=CFG.rooms.length;
+    if(occMode==='manual'){ const v=+$('c_occ').value; return {pct:v,n:null,total}; }
+    const date=$('c_date').value;
+    const n=(CFG.occByDate[date]||[]).length;
+    return {pct: total? Math.round(n/total*100):0, n, total};
+  }
+  function runCalc(){
+    const o=calcOcc();
+    // обновляем оба представления загрузки
+    $('c_occv').textContent=o.pct; $('c_occbar').style.width=o.pct+'%';
+    $('c_occcnt').textContent=(o.n==null?0:o.n)+' из '+o.total;
+    const sl=$('c_occ'); $('c_occvM').textContent=sl.value; sl.style.setProperty('--p',sl.value+'%');
+    const r=calc($('c_date').value,$('c_cat').value,o.pct,$('c_event').value);
+    $('c_basev').textContent=fmt(r.cat.base);$('c_minv').textContent=fmt(r.cat.min);$('c_maxv').textContent=fmt(r.cat.max);
+    if(!r.valid) return;
+    $('c_dowName').textContent=DOW_NAMES[r.dowIdx];$('c_dowCoef').textContent='×'+r.dowK.toFixed(2);
+    $('c_seasName').textContent=SEAS_NAMES[r.seasKey];$('c_seasCoef').textContent='×'+r.seasK.toFixed(2);
+    $('c_leadName').textContent=r.past?'прошла':r.leadName;$('c_leadCoef').textContent=r.past?'—':'×'+r.leadK.toFixed(2);
+    setCoef($('c_fDow'),r.dowK);setCoef($('c_fSeas'),r.seasK);setCoef($('c_fOcc'),r.occK);setCoef($('c_fLead'),r.past?null:r.leadK);setCoef($('c_fEvent'),r.eventK);
+    const d=new Date($('c_date').value+'T00:00:00');
+    $('c_dateEcho').textContent='за ночь · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+(r.leadDays>=0?' · бронь за '+r.leadDays+' дн.':'');
+    const badge=$('c_badge'),bt=$('c_badgeText');
+    if(r.past){ $('c_price').textContent='—';$('c_rawLine').innerHTML='Выбранная дата уже прошла.';badge.className='badge past';bt.textContent='дата прошла';return; }
+    $('c_price').textContent=fmt(r.final);badge.className='badge '+r.status;
+    bt.textContent=r.status==='ok'?'в пределах нормы':r.status==='min'?'поднят до минимума':'ограничен максимумом';
+    const rt=fmt(r.raw);
+    $('c_rawLine').innerHTML=r.status==='ok'?'Расчётный тариф <b>'+rt+' ₽</b> в допустимом диапазоне.':r.status==='min'?'Расчётный тариф <b>'+rt+' ₽</b> ниже минимума.':'Расчётный тариф <b>'+rt+' ₽</b> выше максимума.';
+  }
+  // переключатель Авто / Вручную
+  $('c_occMode').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-mode]'); if(!b) return;
+    occMode=b.dataset.mode;
+    [...$('c_occMode').children].forEach(x=>x.classList.toggle('active',x===b));
+    $('c_occAuto').style.display = occMode==='auto'?'':'none';
+    $('c_occManual').style.display = occMode==='manual'?'':'none';
+    runCalc();
+  });
+  $('c_gotoMap').addEventListener('click',()=>{ $('m_date').value=$('c_date').value; document.querySelector('.tab[data-tab="map"]').click(); });
+  ['c_date','c_cat','c_occ','c_event'].forEach(id=>{$(id).addEventListener('input',runCalc);$(id).addEventListener('change',runCalc);});
+
+  // ===== OCCUPANCY MAP =====
+  // occByDate[date] = массив СТАБИЛЬНЫХ id занятых номеров (id не меняется при переименовании)
+  function occSet(dateStr){ if(!CFG.occByDate[dateStr]) CFG.occByDate[dateStr]=[]; return CFG.occByDate[dateStr]; }
+  function isOcc(dateStr,id){ return occSet(dateStr).indexOf(id)>=0; }
+  function toggleOcc(dateStr,id){ const a=occSet(dateStr); const i=a.indexOf(id); if(i>=0)a.splice(i,1); else a.push(id); persist(); }
+  function genId(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+  // Полная перерисовка плиток (при смене даты или изменении состава номеров)
+  function renderBoard(){
+    const board=$('m_board'); board.innerHTML='';
+    for(const ck in CFG.prices){
+      const list=CFG.rooms.filter(r=>r.cat===ck); if(!list.length) continue;
+      const wrap=document.createElement('div'); wrap.className='roomcat';
+      wrap.innerHTML=`<h4>${CFG.prices[ck].name}<span data-catocc="${ck}"></span></h4>`;
+      const g=document.createElement('div'); g.className='room-grid';
+      list.forEach(r=>{
+        const b=document.createElement('div'); b.className='room'; b.dataset.room=r.id; b.dataset.cat=ck;
+        b.innerHTML=`<div class="rn">${r.name}</div><div class="rs">${r.seats} мест</div>`+
+          `<div class="rp" data-rp="${r.id}"></div>`+
+          `<div class="st"><span class="d"></span><span data-stt="${r.id}"></span></div>`;
+        g.appendChild(b);
+      });
+      wrap.appendChild(g); board.appendChild(wrap);
+    }
+    updateStats();
+  }
+
+  // Пересчёт загрузки + обновление гейджа, карточек и КАЖДОЙ плитки (без перестроения DOM)
+  function updateStats(){
+    const dateStr=$('m_date').value;
+    const total=CFG.rooms.length;
+    const occN=occSet(dateStr).length;
+    const pct= total? Math.round(occN/total*100):0;
+    $('m_total').textContent=total;$('m_occn').textContent=occN;$('m_pct').textContent=pct;$('m_bar').style.width=pct+'%';
+    const ev=$('m_event').value;
+    const res={}; for(const ck in CFG.prices){ res[ck]=calc(dateStr,ck,pct,ev); }
+    // плитки номеров: статус + индивидуальный тариф на дату
+    $('m_board').querySelectorAll('.room').forEach(b=>{
+      const id=b.dataset.room, ck=b.dataset.cat, on=isOcc(dateStr,id), r=res[ck];
+      b.classList.toggle('occupied',on);
+      const stt=b.querySelector('[data-stt]'); if(stt) stt.textContent= on?'Занят':'Свободен';
+      const rp=b.querySelector('[data-rp]');
+      if(rp) rp.innerHTML = (r&&r.valid&&!r.past) ? (fmt(r.final)+' <span>₽</span>') : (r&&r.past?'дата прошла':'—');
+    });
+    // счётчики по категориям в заголовках
+    $('m_board').querySelectorAll('[data-catocc]').forEach(s=>{
+      const ck=s.dataset.catocc, list=CFG.rooms.filter(r=>r.cat===ck);
+      s.textContent=`занято ${list.filter(r=>isOcc(dateStr,r.id)).length} из ${list.length}`;
+    });
+    // сводные карточки по категориям
+    const cards=$('m_cards'); cards.innerHTML='';
+    for(const ck in CFG.prices){
+      const r=res[ck], list=CFG.rooms.filter(x=>x.cat===ck);
+      const catOcc=list.filter(x=>isOcc(dateStr,x.id)).length;
+      let priceHtml='—', badgeHtml='';
+      if(r.valid && !r.past){ priceHtml=fmt(r.final);
+        const txt=r.status==='ok'?'в пределах нормы':r.status==='min'?'минимум':'максимум';
+        badgeHtml=`<span class="badge ${r.status}"><span class="dot"></span>${txt}</span>`;
+      } else if(r.past){ badgeHtml='<span class="badge past"><span class="dot"></span>дата прошла</span>'; }
+      const c=document.createElement('div'); c.className='catcard';
+      c.innerHTML=`<div class="cn">${CFG.prices[ck].name}</div>
+        <div class="ci">${list.length?('занято '+catOcc+' из '+list.length+' · '):''}загрузка ${pct}%</div>
+        <div class="cp">${priceHtml}<span class="c">₽</span></div>${badgeHtml}`;
+      cards.appendChild(c);
+    }
+  }
+  function renderMap(){ renderBoard(); } // алиас: полная перерисовка
+
+  $('m_board').addEventListener('click',e=>{ const el=e.target.closest('.room'); if(!el) return; toggleOcc($('m_date').value, el.dataset.room); updateStats(); });
+  $('m_free').onclick=()=>{ CFG.occByDate[$('m_date').value]=[]; persist(); updateStats(); };
+  $('m_full').onclick=()=>{ CFG.occByDate[$('m_date').value]=CFG.rooms.map(r=>r.id); persist(); updateStats(); };
+  $('m_date').addEventListener('change',renderBoard);
+  $('m_event').addEventListener('change',()=>{ persist(); updateStats(); });
+  $('m_push').onclick=()=>{
+    const dateStr=$('m_date').value; const total=CFG.rooms.length;
+    const pct= total? Math.round(occSet(dateStr).length/total*100):0;
+    for(const ck in CFG.prices){ rows.push({date:dateStr,cat:ck,occ:pct,event:$('m_event').value}); }
+    renderBatch(); document.querySelector('.tab[data-tab="batch"]').click();
+  };
+
+  // ===== room inventory editor =====
+  function renderRooms(){
+    const tb=$('roomsBody'); tb.innerHTML='';
+    CFG.rooms.forEach((r,i)=>{
+      if(!r.id) r.id=genId(); // гарантируем стабильный id
+      const opts=Object.keys(CFG.prices).map(k=>`<option value="${k}" ${k===r.cat?'selected':''}>${CFG.prices[k].name}</option>`).join('');
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td><input type="text" data-ri="${i}" data-rf="name" value="${r.name}" style="max-width:140px"></td>
+        <td><select data-ri="${i}" data-rf="cat">${opts}</select></td>
+        <td><input type="number" min="1" data-ri="${i}" data-rf="seats" value="${r.seats}" style="max-width:80px"></td>
+        <td><button class="del" data-delroom="${i}" title="Удалить номер">✕</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+  // имя/категория/мест меняем БЕЗ изменения id — занятость сохраняется
+  $('roomsBody').addEventListener('input',e=>{
+    const t=e.target; if(t.dataset.rf===undefined) return;
+    const i=+t.dataset.ri, f=t.dataset.rf;
+    CFG.rooms[i][f]= f==='seats'?Math.max(1,+t.value||1): t.value;
+    persist(); renderBoard();
+  });
+  $('roomsBody').addEventListener('click',e=>{ if(e.target.dataset.delroom!==undefined){ CFG.rooms.splice(+e.target.dataset.delroom,1); persist(); renderRooms(); renderBoard(); }});
+  $('r_addRoom').onclick=()=>{ CFG.rooms.push({id:genId(),name:String(CFG.rooms.length+1),cat:Object.keys(CFG.prices)[0],seats:2}); persist(); renderRooms(); renderBoard(); };
+
+  // ===== BATCH =====
+  let rows=[];
+  function newRow(){ const d=new Date(today); d.setDate(d.getDate()+14); return {date:d.toISOString().slice(0,10),cat:Object.keys(CFG.prices)[0],occ:71,event:'none'}; }
+  function renderBatch(){
+    const tb=$('batchBody'); tb.innerHTML='';
+    rows.forEach((row,i)=>{
+      const r=calc(row.date,row.cat,row.occ,row.event);
+      const catOpts=Object.keys(CFG.prices).map(k=>`<option value="${k}" ${k===row.cat?'selected':''}>${CFG.prices[k].name}</option>`).join('');
+      const evOpts=Object.keys(EVENT_NAMES).map(k=>`<option value="${k}" ${k===row.event?'selected':''}>${EVENT_NAMES[k]}</option>`).join('');
+      let dowName='—',seasName='—',lead='—',mdow='—',msea='—',mocc='—',mlead='—',mev='—',raw='—',fin='—',tag='';
+      if(r.valid){
+        dowName=DOW_SHORT[r.dowIdx];seasName=SEAS_NAMES[r.seasKey];
+        mdow=r.dowK.toFixed(2);msea=r.seasK.toFixed(2);mocc=r.occK.toFixed(2);mev=r.eventK.toFixed(2);
+        if(r.past){lead='прошла';tag='<span class="tag past">прошла</span>';}
+        else{lead=r.leadDays;mlead=r.leadK.toFixed(2);raw=fmt(r.raw);fin=fmt(r.final);
+          tag=`<span class="tag ${r.status}">${r.status==='ok'?'норма':r.status==='min'?'минимум':'максимум'}</span>`;}
+      }
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td><input type="date" data-i="${i}" data-f="date" value="${row.date}"></td>
+        <td><select data-i="${i}" data-f="cat">${catOpts}</select></td>
+        <td><input type="number" min="0" max="100" data-i="${i}" data-f="occ" value="${row.occ}" style="max-width:78px"></td>
+        <td><select data-i="${i}" data-f="event">${evOpts}</select></td>
+        <td>${dowName}</td><td>${seasName}</td><td>${lead}</td>
+        <td class="coefcell">${mdow}</td><td class="coefcell">${msea}</td><td class="coefcell">${mocc}</td><td class="coefcell">${mlead}</td><td class="coefcell">${mev}</td>
+        <td>${raw}</td><td class="calc">${fin}</td><td>${tag}</td>
+        <td><button class="del" data-del="${i}" title="Удалить строку">✕</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+  $('batchBody').addEventListener('input',e=>{ const t=e.target; if(t.dataset.f!==undefined){const i=+t.dataset.i;rows[i][t.dataset.f]=t.dataset.f==='occ'?Math.max(0,Math.min(100,+t.value||0)):t.value;renderBatch();}});
+  $('batchBody').addEventListener('click',e=>{ if(e.target.dataset.del!==undefined){rows.splice(+e.target.dataset.del,1);renderBatch();}});
+  $('b_add').onclick=()=>{rows.push(newRow());renderBatch();};
+  $('b_clear').onclick=()=>{rows=[];renderBatch();};
+  function exportRows(){
+    const head=["Дата заезда","Категория","Загрузка %","Событие","День недели","Сезон","Срок брони (дн.)","M(DOW)","M(Season)","M(Occ)","M(LeadTime)","M(Event)","Расчётный тариф","Итоговый тариф","Статус"];
+    const data=rows.map(row=>{
+      const r=calc(row.date,row.cat,row.occ,row.event);
+      const dateRu=row.date?new Date(row.date+'T00:00:00').toLocaleDateString('ru-RU'):'';
+      if(!r.valid) return [dateRu,r.cat.name,row.occ,EVENT_NAMES[row.event],'','','','','','','','','','',''];
+      if(r.past) return [dateRu,r.cat.name,row.occ,EVENT_NAMES[row.event],DOW_SHORT[r.dowIdx],SEAS_NAMES[r.seasKey],'прошла',r.dowK.toFixed(2),r.seasK.toFixed(2),r.occK.toFixed(2),'',r.eventK.toFixed(2),'','','дата прошла'];
+      const st=r.status==='ok'?'норма':r.status==='min'?'минимум':'максимум';
+      return [dateRu,r.cat.name,row.occ,EVENT_NAMES[row.event],DOW_SHORT[r.dowIdx],SEAS_NAMES[r.seasKey],r.leadDays,r.dowK.toFixed(2),r.seasK.toFixed(2),r.occK.toFixed(2),r.leadK.toFixed(2),r.eventK.toFixed(2),Math.round(r.raw),Math.round(r.final),st];
+    });
+    return {head,data};
+  }
+  function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+  $('b_csv').onclick=()=>{ if(!rows.length){alert('Добавьте хотя бы одну строку.');return;}
+    const {head,data}=exportRows(); const esc=v=>{v=String(v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    download(new Blob(['\uFEFF'+[head,...data].map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Андреев_Клаб_тарифы.csv'); };
+  $('b_xls').onclick=()=>{ if(!rows.length){alert('Добавьте хотя бы одну строку.');return;}
+    const {head,data}=exportRows();
+    const th=head.map(h=>`<th style="background:#2f3d31;color:#fff;border:1px solid #999;padding:5px">${h}</th>`).join('');
+    const trs=data.map(r=>'<tr>'+r.map(c=>`<td style="border:1px solid #ccc;padding:4px">${c}</td>`).join('')+'</tr>').join('');
+    download(new Blob(['\uFEFF<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>'],{type:'application/vnd.ms-excel;charset=utf-8'}),'Андреев_Клаб_тарифы.xls'); };
+
+  // ===== REFERENCE =====
+  function renderRef(){
+    let h='';
+    for(const k in CFG.prices){const p=CFG.prices[k];
+      h+=`<tr><td>${p.name}</td>
+        <td><input class="w" type="number" data-rk="prices" data-k="${k}" data-prop="base" value="${p.base}"></td>
+        <td><input class="w" type="number" data-rk="prices" data-k="${k}" data-prop="min" value="${p.min}"></td>
+        <td><input class="w" type="number" data-rk="prices" data-k="${k}" data-prop="max" value="${p.max}"></td></tr>`;}
+    $('r_prices').innerHTML=h;
+    const order=[1,2,3,4,5,6,0];
+    $('r_dow').innerHTML=order.map(i=>`<tr><td>${DOW_NAMES[i]}</td><td><input class="w" type="number" step="0.01" data-rk="dow" data-idx="${i}" value="${CFG.dow[i].toFixed(2)}"></td></tr>`).join('');
+    $('r_season').innerHTML=['low','mid','high'].map(s=>`<tr><td>${SEAS_NAMES[s]}</td><td><input class="w" type="number" step="0.01" data-rk="season" data-k="${s}" value="${CFG.season[s].toFixed(2)}"></td></tr>`).join('');
+    $('r_occ').innerHTML=CFG.occ.map((b,i)=>`<tr><td>диапазон ${i+1}</td><td><input class="w" type="number" data-rk="occ" data-idx="${i}" data-prop="upTo" value="${b.upTo}"></td><td><input class="w" type="number" step="0.01" data-rk="occ" data-idx="${i}" data-prop="k" value="${b.k.toFixed(2)}"></td></tr>`).join('');
+    $('r_lead').innerHTML=CFG.lead.map((b,i)=>`<tr><td>диапазон ${i+1}</td><td><input class="w" type="number" data-rk="lead" data-idx="${i}" data-prop="upTo" value="${b.upTo>=100000?'∞':b.upTo}" ${b.upTo>=100000?'disabled':''}></td><td><input class="w" type="number" step="0.01" data-rk="lead" data-idx="${i}" data-prop="k" value="${b.k.toFixed(2)}"></td></tr>`).join('');
+    $('r_event').innerHTML=Object.keys(EVENT_NAMES).map(k=>`<tr><td>${EVENT_NAMES[k]}</td><td><input class="w" type="number" step="0.01" data-rk="events" data-k="${k}" value="${CFG.events[k].toFixed(2)}"></td></tr>`).join('');
+    $('r_monthHead').innerHTML=MONTHS.map(m=>`<th style="text-align:center">${m}</th>`).join('');
+    $('r_month').innerHTML=CFG.monthSeason.map((s,i)=>`<td><select data-rk="monthSeason" data-idx="${i}">${['low','mid','high'].map(o=>`<option value="${o}" ${o===s?'selected':''}>${SEAS_NAMES[o][0]}</option>`).join('')}</select></td>`).join('');
+  }
+  $('panel-ref').addEventListener('input',e=>{
+    const t=e.target,rk=t.dataset.rk; if(!rk) return;
+    const val=t.type==='number'?(parseFloat(t.value)||0):t.value;
+    if(rk==='prices') CFG.prices[t.dataset.k][t.dataset.prop]=val;
+    else if(rk==='dow') CFG.dow[+t.dataset.idx]=val;
+    else if(rk==='season') CFG.season[t.dataset.k]=val;
+    else if(rk==='events') CFG.events[t.dataset.k]=val;
+    else if(rk==='occ') CFG.occ[+t.dataset.idx][t.dataset.prop]=val;
+    else if(rk==='lead') CFG.lead[+t.dataset.idx][t.dataset.prop]=val;
+    else if(rk==='monthSeason') CFG.monthSeason[+t.dataset.idx]=t.value;
+    refreshAll(false);
+  });
+  $('r_save').onclick=saveToast;
+  $('r_reset').onclick=()=>{ CFG=JSON.parse(JSON.stringify(DEFAULT)); persist(); initSelects(); renderRef(); renderRooms(); refreshAll(true); };
+
+  // ===== tabs =====
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); $('panel-'+t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='map') renderMap();
+    if(t.dataset.tab==='calc') runCalc();
+  });
+
+  function initSelects(){
+    fillSelect($('c_cat'),catOptions()); fillSelect($('c_event'),EVENT_NAMES); fillSelect($('m_event'),EVENT_NAMES);
+    const def=new Date(today); def.setDate(def.getDate()+14);
+    if(!$('c_date').value) $('c_date').value=def.toISOString().slice(0,10);
+    if(!$('m_date').value) $('m_date').value=def.toISOString().slice(0,10);
+  }
+  function refreshAll(refill){ if(refill){initSelects();} runCalc(); renderBatch(); renderMap(); }
+
+  initSelects(); renderRef(); renderRooms(); rows=[newRow(),newRow()]; renderBatch(); runCalc(); renderMap();
+})();
+</script>
+</body>
+</html>
